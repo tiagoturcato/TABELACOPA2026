@@ -385,7 +385,13 @@ function fetchDadosAPI(apiKey) {
       let horaStr = "";
       if (g.local_date) {
         const partes = g.local_date.split(" ");
-        dataStr = partes[0];
+        const dataPartes = partes[0].split("/");
+        if (dataPartes.length === 3) {
+          // A API envia no padrão americano (MM/DD/YYYY), convertemos para brasileiro (DD/MM/YYYY)
+          dataStr = `${dataPartes[1]}/${dataPartes[0]}/${dataPartes[2]}`;
+        } else {
+          dataStr = partes[0];
+        }
         horaStr = partes[1] || "";
       }
       
