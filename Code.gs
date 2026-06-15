@@ -277,25 +277,35 @@ function configurarAbaPainel(sheet) {
   sheet.getRange("B19:L19").merge().setValue("📊 CLASSIFICAÇÃO RESUMIDA DOS GRUPOS").setFontWeight("bold").setFontSize(12)
        .setBackground(CORES.headerBg).setFontColor(CORES.headerText).setHorizontalAlignment("center");
 
-  // Layout dos cards de grupos (ex: Grupo A e Grupo B lado a lado)
-  sheet.getRange("B20:E20").merge().setValue("GRUPO A").setFontWeight("bold").setBackground(CORES.bgCard).setHorizontalAlignment("center");
-  sheet.getRange("G20:J20").merge().setValue("GRUPO B").setFontWeight("bold").setBackground(CORES.bgCard).setHorizontalAlignment("center");
-  
+  // Layout dos cards de grupos (de A a L, 2 por linha)
+  const gruposLetras = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L"];
   const cabecalhoGrupo = ["Pos", "Seleção", "SG", "PTS"];
-  sheet.getRange("B21:E21").setValues([cabecalhoGrupo]).setFontWeight("bold").setHorizontalAlignment("center");
-  sheet.getRange("G21:J21").setValues([cabecalhoGrupo]).setFontWeight("bold").setHorizontalAlignment("center");
 
-  // Preencher slots vazios nos grupos
-  for(let row = 22; row <= 25; row++) {
-    sheet.getRange(row, 2).setValue(row - 21); // Pos 1 a 4
-    sheet.getRange(row, 7).setValue(row - 21);
-    sheet.getRange(`B${row}:E${row}`).setHorizontalAlignment("center");
-    sheet.getRange(`G${row}:J${row}`).setHorizontalAlignment("center");
-  }
+  gruposLetras.forEach((letra, index) => {
+    const isColEsquerda = (index % 2 === 0);
+    const colStart = isColEsquerda ? 2 : 7; // Coluna B (2) ou Coluna G (7)
+    const rowStart = 20 + Math.floor(index / 2) * 7;
+
+    // Header do Grupo
+    sheet.getRange(rowStart, colStart, 1, 4).merge()
+         .setValue(`GRUPO ${letra}`).setFontWeight("bold")
+         .setBackground(CORES.bgCard).setHorizontalAlignment("center");
+
+    // Cabeçalho da tabela do Grupo
+    sheet.getRange(rowStart + 1, colStart, 1, 4)
+         .setValues([cabecalhoGrupo]).setFontWeight("bold").setHorizontalAlignment("center");
+
+    // Preencher slots vazios nos grupos
+    for (let r = 0; r < 4; r++) {
+      const rowNum = rowStart + 2 + r;
+      sheet.getRange(rowNum, colStart).setValue(r + 1); // Pos 1 a 4
+      sheet.getRange(rowNum, colStart, 1, 4).setHorizontalAlignment("center");
+    }
+  });
 
   // Ajustes finais de visual do Painel
   sheet.getRange("B13:C17").setNumberFormat("@"); // Impedir data/hora de virarem 1899 no Painel
-  sheet.getRange("B6:L25").setBorder(true, true, true, true, true, true, CORES.border, SpreadsheetApp.BorderStyle.SOLID);
+  sheet.getRange("B6:L60").setBorder(true, true, true, true, true, true, CORES.border, SpreadsheetApp.BorderStyle.SOLID);
   
   // Set widths
   sheet.setColumnWidth(1, 20); // Margem esquerda
@@ -704,23 +714,24 @@ function atualizarPainel() {
     }
   }
 
-  // 2. Atualizar Grupo A e Grupo B resumido
+  // 2. Atualizar todos os grupos (A a L) resumidos
   const numClass = classSheet.getLastRow();
   if (numClass > 1) {
     const classificacao = classSheet.getRange(2, 1, numClass - 1, 11).getValues();
-    
-    // Obter dados ordenados do Grupo A e Grupo B
-    const grupoA = classificacao.filter(c => c[0] === "Grupo A").slice(0, 4);
-    const grupoB = classificacao.filter(c => c[0] === "Grupo B").slice(0, 4);
-    
+    const gruposLetras = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L"];
     const formatarResumo = (sel) => [sel[1], sel[2], sel[9], sel[10]]; // Pos, Seleção, SG, PTS
     
-    if (grupoA.length > 0) {
-      painelSheet.getRange(22, 2, grupoA.length, 4).setValues(grupoA.map(formatarResumo));
-    }
-    if (grupoB.length > 0) {
-      painelSheet.getRange(22, 7, grupoB.length, 4).setValues(grupoB.map(formatarResumo));
-    }
+    gruposLetras.forEach((letra, index) => {
+      const isColEsquerda = (index % 2 === 0);
+      const colStart = isColEsquerda ? 2 : 7;
+      const rowStart = 20 + Math.floor(index / 2) * 7;
+      
+      const grupoDados = classificacao.filter(c => c[0] === `Grupo ${letra}`).slice(0, 4);
+      if (grupoDados.length > 0) {
+        const rowsToSet = grupoDados.map(formatarResumo);
+        painelSheet.getRange(rowStart + 2, colStart, rowsToSet.length, 4).setValues(rowsToSet);
+      }
+    });
   }
 
   // 3. Atualizar Finais no Painel
